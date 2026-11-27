@@ -6,8 +6,8 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
   const piper = Boolean(Audio && window.Worker && window.WebAssembly && window.isSecureContext && location.protocol !== 'file:');
   const ua = navigator.userAgent;
   const chrome = /\b(?:Chrome|CriOS)\//.test(ua) && !/\b(?:Edg|EdgA|EdgiOS|OPR|SamsungBrowser)\//.test(ua);
-  const safari = /\bVersion\//.test(ua) && /\bSafari\//.test(ua) && !/\b(?:Chrome|CriOS|Chromium|FxiOS|EdgiOS|OPiOS)\//.test(ua);
-  const opciones = chrome ? ['google', 'device', 'piper'] : safari ? ['piper', 'device'] : ['device', 'piper'];
+  const phonon = createPhononReader({report:()=>{}});
+  let speechJob;
   const clave = 'voz-tutoria:' + location.pathname;
   let elegida = '';
   try { elegida = localStorage.getItem(clave) || ''; } catch {}
@@ -25,20 +25,23 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
 
   function cargar() {
     const {google, device, otras} = voces();
-    const googleOption = new Option(google ? 'Google Español' : 'Google Español · No disponible', 'google');
+    const googleOption = new Option(googleChromeLabel, 'google');
     googleOption.disabled = !google;
     selector.replaceChildren(
-      new Option(chrome ? 'Automática · Google Español → Dispositivo → Piper' : safari ? 'Automática · Piper → Dispositivo' : 'Automática · Dispositivo → Piper', ''),
       googleOption,
-      new Option(device ? 'Dispositivo · ' + device.name : 'Voz del dispositivo', 'device'),
+      phononOptions(),
       new Option('Piper Sharvard · Español de España', 'piper'),
+      new Option(device ? 'Dispositivo · ' + device.name : 'Voz del dispositivo', 'device'),
       ...otras.map(item => new Option(item.name + ' · es-ES', item.voiceURI))
     );
-    if ([...selector.options].some(o => o.value === elegida && !o.disabled)) selector.value = elegida;
+    selector.value = [...selector.options].some(o => o.value === elegida && !o.disabled)
+      ? elegida : chrome && google ? 'google' : 'phonon:Noa';
   }
 
   function detener() {
     solicitud++;
+    speechJob?.abort();
+    speechJob = null;
     clearTimeout(temporizador);
     if (activado) synth?.cancel();
     activado = false;
@@ -62,8 +65,8 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
     const disponibles = {google, device, piper:piper ? 'piper' : null};
     const orden = seleccion
       ? [Object.hasOwn(disponibles, seleccion) ? disponibles[seleccion] : otras.find(voz => voz.voiceURI === seleccion)]
-      : opciones.map(clave => disponibles[clave]);
-    const candidatas = orden.filter(Boolean);
+      : [chrome && google, device, disponibles.piper];
+    const candidatas = seleccion.startsWith('phonon:') ? [device].filter(Boolean) : orden.filter(Boolean);
     let indice = 0;
 
     function finalizar(mensaje) {
@@ -83,10 +86,10 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
         leerPiper();
         return;
       }
-      estado('Leyendo con ' + voz.name + '…');
+      estado('');
       function siguiente() {
         if (turno !== solicitud) return;
-        if (indice === cola.length) { finalizar('Lectura terminada.'); return; }
+        if (indice === cola.length) { finalizar(''); return; }
         const parte = cola[indice];
         const frase = new SpeechSynthesisUtterance(parte.text);
         frase.voice = voz;
@@ -140,11 +143,11 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
               if (turno !== solicitud) return;
               source.disconnect();
               source = null;
-              finalizar('Lectura terminada.');
+              finalizar('');
             };
             source.start();
             clearTimeout(temporizador);
-            estado('Leyendo con Piper Sharvard…');
+            estado('');
           } catch { fallo(); }
         };
         temporizador = setTimeout(fallo, 240000);
@@ -156,6 +159,16 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
     }
 
     ocupado(true);
+    if (seleccion.startsWith('phonon:')) {
+      const job = new AbortController();
+      speechJob = job;
+      estado('');
+      const texto = cola.map(parte => parte.text.replace(/([\p{L}\p{N}])$/u, '$1.')).join(' ');
+      void phonon.play(texto, seleccion.slice(7), rate, job.signal)
+        .then(() => { if (turno === solicitud) finalizar(''); })
+        .catch(() => { if (turno === solicitud) probar(); });
+      return;
+    }
     probar();
   }
 
@@ -166,6 +179,9 @@ function crearLectorTutoria(selector, velocidad, estado, ocupado) {
   });
   synth?.addEventListener('voiceschanged', cargar);
   cargar();
+  setTimeout(() => {
+    if (selector.value.startsWith('phonon:')) void phonon.preload().catch(()=>{});
+  }, 500);
   return {hablar, detener};
 }
 
