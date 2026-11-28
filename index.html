@@ -9,7 +9,7 @@
 <script defer src="recursos/cuestionario.js"></script>
 <script src="phonon-lector.js?v=20261127"></script>
 <script defer src="presentacion.js?v=phonon-20261127"></script>
-</head>
+<style id="phonon-credits-style">.info-access-row{display:inline-flex;align-items:center;gap:.35rem;flex:none;max-width:100%}.info-access-row>.phonon-info-trigger{flex:none;min-width:2.15rem;padding:.3rem;border-radius:50%;aspect-ratio:1}.phonon-info-dialog{max-width:min(34rem,calc(100% - 2rem));max-height:85vh;overflow:auto;color:CanvasText;background:Canvas;border:1px solid currentColor;border-radius:1rem;padding:1.1rem}.phonon-info-dialog::backdrop{background:#0007}</style></head>
 <body>
 <header class="barra">
   <button id="escuchar">▶ Escuchar</button>
@@ -21,7 +21,7 @@
       <label>Velocidad <select id="velocidad"><option value=".75">Lenta</option><option value=".9">Algo más lenta</option><option value="1" selected>Normal</option><option value="1.15">Algo más rápida</option><option value="1.3">Rápida</option></select></label>
     </div>
   </details>
-  <details id="acceso">
+  <div class="info-access-row"><button type="button" class="phonon-info-trigger" aria-label="Información" aria-haspopup="dialog" aria-controls="phonon-info-dialog" id="phonon-info-trigger">ⓘ</button><details id="acceso">
     <summary>Accesibilidad</summary>
     <div class="menu">
       <div class="tamano" role="group" aria-label="Tamaño de letra">
@@ -33,7 +33,7 @@
       <label>Contraste <select id="contraste"><option value="original">Presentación original</option><option value="blanco-negro">Blanco sobre negro</option><option value="negro-blanco">Negro sobre blanco</option></select></label>
       <button id="restablecer">Presentación original</button>
     </div>
-  </details>
+  </details></div>
 </header>
 
 
@@ -71,5 +71,5 @@
 <div id="papel" aria-hidden="true"></div>
 <div id="papel-resultado" aria-hidden="true"></div>
 <noscript>Activa JavaScript para usar la presentación.</noscript>
-</body>
+<dialog class="phonon-info-dialog" id="phonon-info-dialog" aria-label="Información"><section class="phonon-credits" aria-label="Voces y licencias"><h3>Voces y licencias</h3><p><a href="https://huggingface.co/gradium/phonon-40m-es">Phonon 40M Español</a> de Gradium · versión Q8 · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.es">CC BY-NC 4.0</a> (uso no comercial).</p><p><a href="https://huggingface.co/gradium/phonon-voices">Catálogo de voces de Gradium</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</p></section><form method="dialog"><button type="submit" autofocus>Cerrar</button></form></dialog><script>document.getElementById("phonon-info-trigger").addEventListener("click",()=>document.getElementById("phonon-info-dialog").showModal());</script></body>
 </html>
